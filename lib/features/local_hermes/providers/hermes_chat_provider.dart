@@ -10,6 +10,9 @@ import 'package:noa/features/local_hermes/providers/local_hermes_providers.dart'
 import 'package:noa/features/local_hermes/services/hermes_a2ui_parser.dart';
 import 'package:noa/features/local_hermes/services/hermes_bridge_client.dart';
 import 'package:noa/features/local_hermes/services/hermes_history.dart';
+import 'package:noa/features/local_hermes/models/halo_ambient_view.dart';
+import 'package:noa/features/local_hermes/models/halo_bridge_graphics.dart';
+import 'package:noa/features/local_hermes/providers/hermes_halo_view_provider.dart';
 import 'package:noa/features/local_hermes/providers/local_hermes_halo_provider.dart';
 import 'package:noa/features/local_hermes/services/local_hermes_mode.dart';
 
@@ -98,6 +101,7 @@ class HermesChatNotifier extends Notifier<HermesChatState> {
       clearError: true,
     );
     _client.sendUserText(trimmed);
+    ref.read(hermesHaloViewProvider.notifier).setView(HaloAmbientView.hermes);
     unawaited(ref.read(localHermesHaloProvider.notifier).showThinking());
   }
 
@@ -155,6 +159,7 @@ class HermesChatNotifier extends Notifier<HermesChatState> {
     if (status == HermesConnectionStatus.connected) {
       state = state.copyWith(isLoadingHistory: true);
       _client.requestHistory();
+      ref.read(hermesHaloViewProvider.notifier).onBridgeConnected();
     }
     if (status != HermesConnectionStatus.connected &&
         status != HermesConnectionStatus.connecting &&
@@ -178,6 +183,20 @@ class HermesChatNotifier extends Notifier<HermesChatState> {
       return;
     }
     if (type == 'pong') {
+      return;
+    }
+    if (type == 'halo_image') {
+      final image = parseHaloImageMessage(map);
+      if (image != null) {
+        ref.read(hermesHaloViewProvider.notifier).onHaloImage(image);
+      }
+      return;
+    }
+    if (type == 'halo_view') {
+      final view = parseHaloViewMessage(map);
+      if (view != null) {
+        ref.read(hermesHaloViewProvider.notifier).onHaloView(view);
+      }
       return;
     }
     // A single A2UI object is unexpected but parseable.
@@ -239,6 +258,7 @@ class HermesChatNotifier extends Notifier<HermesChatState> {
       isThinking: false,
       clearError: true,
     );
+    ref.read(hermesHaloViewProvider.notifier).setView(HaloAmbientView.hermes);
     unawaited(ref.read(localHermesHaloProvider.notifier).showReply(reply.text));
   }
 }

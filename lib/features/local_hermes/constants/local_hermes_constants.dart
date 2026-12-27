@@ -32,4 +32,7 @@ abstract final class LocalHermesConstants {
 
   static const String authErrorMessage =
       'Bridge auth failed. Check the token in Local Hermes settings.';
+
+  /// Foreground refresh for swarm / managers graphics.
+  static const Duration swarmRefreshInterval = Duration(seconds: 15);
 }

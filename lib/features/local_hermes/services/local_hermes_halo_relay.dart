@@ -15,8 +15,14 @@ import 'package:noa/core/utils/halo_battery_status_parser.dart';
 import 'package:noa/features/bluetooth/services/bluetooth_scanner.dart';
 import 'package:noa/features/local_hermes/models/local_hermes_halo_state.dart';
 import 'package:noa/features/local_hermes/services/hermes_halo_display.dart';
+import 'package:noa/controllers/display/display_image_pipeline.dart';
+import 'package:noa/controllers/display/display_layout_delays.dart';
+import 'package:noa/features/local_hermes/services/halo_image_coalescer.dart';
 import 'package:noa/services/halo_device_bus.dart';
 import 'package:noa/services/permission_service.dart';
+import 'package:image/image.dart' as img;
+
+import 'dart:typed_data';
 
 final _log = Logger('LocalHermesHaloRelay');
 
@@ -41,10 +47,12 @@ class LocalHermesHaloRelay {
     required this.bindings,
     BluetoothScanner? scanner,
     this.onState,
+    this.onClick,
   }) : _scanner = scanner ?? BluetoothScanner();
 
   final LocalHermesHaloBindings Function() bindings;
   void Function(LocalHermesHaloState state)? onState;
+  void Function(ClickType type)? onClick;
   final BluetoothScanner _scanner;
 
   LocalHermesHaloState _state = const LocalHermesHaloState();
@@ -52,6 +60,9 @@ class LocalHermesHaloRelay {
   StreamSubscription<List<int>>? _dataSub;
   StreamSubscription<ClickType>? _clickSub;
   BrilliantDevice? _device;
+  final _imageCoalescer = HaloImageCoalescer();
+  String? _lastHermesText;
+  bool _imageOnGlass = false;
 
   LocalHermesHaloState get state => _state;
 
@@ -153,6 +164,8 @@ class LocalHermesHaloRelay {
     if (!_state.isConnected) {
       return;
     }
+    _lastHermesText = 'thinking...';
+    await _clearImageIfNeeded();
     await _sendHud('thinking...');
   }
 
@@ -163,6 +176,25 @@ class LocalHermesHaloRelay {
     final pages = await HermesHaloDisplay.paginate(text);
     _emit(_state.copyWith(pages: pages, pageIndex: 0));
     await _showCurrentPage();
+  }
+
+  Future<void> showHermesText() async {
+    if (!_state.isConnected) {
+      return;
+    }
+    await _clearImageIfNeeded();
+    if (_state.currentPage != null) {
+      await _showCurrentPage();
+      return;
+    }
+    await _sendHud(_lastHermesText ?? 'Hermes');
+  }
+
+  Future<void> showHaloImage(Uint8List pngBytes) async {
+    if (!_state.isConnected) {
+      return;
+    }
+    await _imageCoalescer.submit(pngBytes, _sendHaloImage);
   }
 
   Future<void> nextPage() async {
@@ -204,9 +236,7 @@ class LocalHermesHaloRelay {
     _clickSub = RxClick(clickFlag: DeviceDataFlags.clickEvent)
         .attach(device.dataResponse)
         .listen((type) {
-          if (type == ClickType.single) {
-            unawaited(nextPage());
-          }
+          onClick?.call(type);
         });
 
     _emit(
@@ -220,7 +250,72 @@ class LocalHermesHaloRelay {
         clearError: true,
       ),
     );
+    _lastHermesText = 'Hermes';
     await _sendHud('Hermes');
+  }
+
+  Future<void> _clearImageIfNeeded() async {
+    if (!_imageOnGlass) {
+      return;
+    }
+    final device = _device ?? bindings().deviceState().device;
+    if (device == null) {
+      return;
+    }
+    final bus = bindings().bus;
+    await bus.send(
+      device,
+      DeviceProtocolFlags.clearImageSpriteFlag,
+      TxCode(value: 0).pack(),
+    );
+    await Future<void>.delayed(DisplayLayoutDelays.afterClearBeforeContent);
+    _imageOnGlass = false;
+  }
+
+  Future<void> _sendHaloImage(Uint8List pngBytes) async {
+    final device = _device ?? bindings().deviceState().device;
+    if (device == null) {
+      return;
+    }
+    final prepared = _photoPng(pngBytes);
+    final sprite = TxSprite.fromImageBytes(imageBytes: prepared);
+    final bus = bindings().bus;
+    await bus.send(
+      device,
+      DeviceProtocolFlags.setLayoutFlag,
+      TxCode(value: HaloLayout.photoLayout.value).pack(),
+    );
+    await Future<void>.delayed(DisplayLayoutDelays.afterSetLayoutBeforeIsb);
+    final isb = TxImageSpriteBlock(
+      image: sprite,
+      spriteLineHeight: 16,
+      progressiveRender: false,
+      updatable: false,
+    );
+    await DisplayImagePipeline.transmitOnce(
+      device: device,
+      bus: bus,
+      isb: isb,
+      micContention: false,
+    );
+    _imageOnGlass = true;
+  }
+
+  Uint8List _photoPng(Uint8List pngBytes) {
+    final decoded = img.decodeImage(pngBytes);
+    if (decoded == null) {
+      return pngBytes;
+    }
+    const size = 127;
+    final resized = decoded.width == size && decoded.height == size
+        ? decoded
+        : img.copyResize(
+            decoded,
+            width: size,
+            height: size,
+            interpolation: img.Interpolation.nearest,
+          );
+    return Uint8List.fromList(img.encodePng(resized));
   }
 
   void _onData(List<int> data) {
@@ -245,7 +340,9 @@ class LocalHermesHaloRelay {
     final suffix = page.hasMultiplePages
         ? '\n${page.index + 1}/${page.total}'
         : '';
-    await _sendHud('${page.text}$suffix');
+    _lastHermesText = '${page.text}$suffix';
+    await _clearImageIfNeeded();
+    await _sendHud(_lastHermesText!);
   }
 
   Future<void> _sendHud(String text) async {

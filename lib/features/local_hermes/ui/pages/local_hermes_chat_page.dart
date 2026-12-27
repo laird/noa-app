@@ -7,11 +7,13 @@ import 'package:noa/core/router/route_constants.dart';
 import 'package:noa/core/theme/app_colors.dart';
 import 'package:noa/core/theme/app_theme.dart';
 import 'package:noa/features/local_hermes/providers/hermes_chat_provider.dart';
+import 'package:noa/features/local_hermes/providers/hermes_halo_view_provider.dart';
 import 'package:noa/features/local_hermes/providers/local_hermes_providers.dart';
 import 'package:noa/features/local_hermes/ui/pages/local_hermes_settings_sheet.dart';
 import 'package:noa/features/local_hermes/widgets/hermes_connection_banner.dart';
 import 'package:noa/features/local_hermes/widgets/hermes_halo_page_controls.dart';
 import 'package:noa/features/local_hermes/widgets/hermes_halo_status_pill.dart';
+import 'package:noa/features/local_hermes/widgets/hermes_halo_view_bar.dart';
 import 'package:noa/features/local_hermes/widgets/hermes_message_bubble.dart';
 import 'package:noa/features/local_hermes/widgets/hermes_thinking_indicator.dart';
 import 'package:noa/widgets/global/app_background.dart';
@@ -24,20 +26,30 @@ class LocalHermesChatPage extends ConsumerStatefulWidget {
       _LocalHermesChatPageState();
 }
 
-class _LocalHermesChatPageState extends ConsumerState<LocalHermesChatPage> {
+class _LocalHermesChatPageState extends ConsumerState<LocalHermesChatPage>
+    with WidgetsBindingObserver {
   final _input = TextEditingController();
   final _scroll = ScrollController();
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(ref.read(hermesChatProvider.notifier).start());
     });
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    ref
+        .read(hermesHaloViewProvider.notifier)
+        .setForeground(state == AppLifecycleState.resumed);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _input.dispose();
     _scroll.dispose();
     super.dispose();
@@ -129,6 +141,7 @@ class _LocalHermesChatPageState extends ConsumerState<LocalHermesChatPage> {
                   status: chat.status,
                   errorMessage: chat.errorMessage,
                 ),
+                const HermesHaloViewBar(),
                 Expanded(
                   child: ListView(
                     controller: _scroll,

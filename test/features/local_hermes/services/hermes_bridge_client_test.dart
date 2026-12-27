@@ -170,6 +170,30 @@ void main() {
     });
   });
 
+  test('sends halo_view_set and swarm_status_request', () async {
+    final socket = FakeHermesSocket();
+    final client = HermesBridgeClient(
+      connector: (uri, {headers = const {}}) async => socket,
+    );
+    addTearDown(client.dispose);
+
+    await client.connect(
+      wsUrl: 'wss://nuc-1.tail04f2b7.ts.net/ws',
+      token: 'test-token',
+    );
+    client.setHaloView('swarm');
+    client.requestSwarmStatus('managers');
+    expect(jsonDecode(socket.sent[0]), {
+      '@type': 'halo_view_set',
+      'view': 'swarm',
+      'subscribe': true,
+    });
+    expect(jsonDecode(socket.sent[1]), {
+      '@type': 'swarm_status_request',
+      'view': 'managers',
+    });
+  });
+
   test('forwards inbound JSON and swallows pong', () async {
     final socket = FakeHermesSocket();
     final client = HermesBridgeClient(

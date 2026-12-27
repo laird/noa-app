@@ -103,6 +103,14 @@ class HermesBridgeClient {
     });
   }
 
+  void setHaloView(String view, {bool subscribe = true}) {
+    _send({'@type': 'halo_view_set', 'view': view, 'subscribe': subscribe});
+  }
+
+  void requestSwarmStatus(String view) {
+    _send({'@type': 'swarm_status_request', 'view': view});
+  }
+
   Future<void> _open() async {
     if (!_wantConnected || _connecting) {
       return;

@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:brilliant_ble/brilliant_scanned_device.dart';
+import 'package:brilliant_msg/rx/click.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:noa/controllers/device_controller.dart';
 import 'package:noa/features/local_hermes/models/local_hermes_halo_state.dart';
@@ -19,6 +21,7 @@ final localHermesHaloPagingActiveProvider = Provider<bool>((ref) {
 
 class LocalHermesHaloNotifier extends Notifier<LocalHermesHaloState> {
   LocalHermesHaloRelay? _relay;
+  void Function(ClickType type)? clickHandler;
 
   @override
   LocalHermesHaloState build() {
@@ -44,7 +47,15 @@ class LocalHermesHaloNotifier extends Notifier<LocalHermesHaloState> {
           state = next;
         }
       },
+      onClick: _onHaloClick,
     );
+  }
+
+  void _onHaloClick(ClickType type) {
+    if (!ref.mounted) {
+      return;
+    }
+    clickHandler?.call(type);
   }
 
   Future<void> startScan() => _ensureRelay.startScan();
@@ -62,6 +73,13 @@ class LocalHermesHaloNotifier extends Notifier<LocalHermesHaloState> {
   Future<void> showThinking() => _ensureRelay.showThinking();
 
   Future<void> showReply(String text) => _ensureRelay.showReply(text);
+
+  Future<void> showHaloImage(Uint8List pngBytes) =>
+      _ensureRelay.showHaloImage(pngBytes);
+
+  Future<void> showHermesText() => _ensureRelay.showHermesText();
+
+  bool get hasMoreTextPages => state.pages.length > 1;
 
   Future<void> nextPage() => _ensureRelay.nextPage();
 

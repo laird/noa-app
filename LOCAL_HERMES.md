@@ -87,10 +87,27 @@ Local Hermes reuses Noa's Halo BLE stack (`brilliant_ble` / `brilliant_msg`, scr
 4. The pill shows **Searching**, **Connecting**, then **Connected** and battery percent when Halo reports it.
 5. Tap the pill again to disconnect.
 
-When a Hermes reply arrives and Halo is connected, the phone paginates the text with `CircularTextLayout` / `TxTextPage` so lines stay inside the round 256×256 glass, then sends each page through the existing Halo text HUD (`PlainTextView`, 182×120 body). If the reply needs more than one page:
+## Swarm / Hermes / Managers views
 
-- Tap the Halo temple button to advance.
-- Or use the previous / next controls on the phone.
+On WebSocket connect the app sends `halo_view_set` with `view: swarm` and `subscribe: true`. The bridge then pushes `halo_image` PNGs (256×256) and `halo_view` updates.
+
+The chat shows **Swarm / Hermes / Managers** pills:
+
+- Swarm badge: `summary.attention + summary.decisions`
+- Hermes badge: `hermes.unread`
+- Managers badge: `summary.attention`
+
+Tap the circular preview to cycle `swarm → hermes → managers`. **Refresh** asks for a new swarm or managers graphic. While the app is in the foreground and the view is Swarm or Managers, the phone also sends `swarm_status_request` about every 15 seconds.
+
+When Halo is connected, swarm and managers PNGs go to the glasses through the existing `TxSprite` / image-sprite pipeline. If a transfer is already running, newer frames replace the queued one so BLE does not back up. Switching to Hermes (or showing thinking / a reply) clears the image sprite first, then draws the circular text page.
+
+### Temple button
+
+- **Single press:** on Hermes with more than one text page, advance the page; otherwise cycle Swarm → Hermes → Managers.
+- **Double press:** jump to Hermes, or back to Swarm if already on Hermes.
+- **Long press:** refresh the swarm or managers graphic.
+
+When a Hermes reply arrives and Halo is connected, the phone paginates the text with `CircularTextLayout` / `TxTextPage` so lines stay inside the round 256×256 glass, then sends each page through the existing Halo text HUD (`PlainTextView`, 182×120 body). Phone previous / next controls still work for text pages.
 
 While Hermes is running tools, the glasses show `thinking...`.
 
