@@ -513,6 +513,10 @@ mixin DeviceControllerProtocolOps on DeviceControllerAudioOps {
   Future<void> _handleClicks(ClickType type) async {
     try {
       _log.info("Click detected: ${type.name}");
+      // Local Hermes uses the temple button to page the round display.
+      if (ref.read(localHermesHaloPagingActiveProvider)) {
+        return;
+      }
       if (type == ClickType.single) {
         await _toggleAssistantAudio();
       } else if (type == ClickType.long) {

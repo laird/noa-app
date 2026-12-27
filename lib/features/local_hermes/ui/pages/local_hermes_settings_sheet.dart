@@ -4,7 +4,9 @@ import 'package:noa/core/theme/app_colors.dart';
 import 'package:noa/core/theme/app_theme.dart';
 import 'package:noa/features/local_hermes/constants/local_hermes_constants.dart';
 import 'package:noa/features/local_hermes/providers/hermes_chat_provider.dart';
+import 'package:noa/features/local_hermes/providers/local_hermes_halo_provider.dart';
 import 'package:noa/features/local_hermes/providers/local_hermes_providers.dart';
+import 'package:noa/features/local_hermes/widgets/hermes_halo_status_pill.dart';
 
 Future<void> showLocalHermesSettingsSheet(BuildContext context) {
   return showModalBottomSheet<void>(
@@ -88,6 +90,20 @@ class _LocalHermesSettingsSheetState
             Text(
               'Connect over Tailscale to the Hermes bridge on nuc-1. '
               'The token stays in secure storage on this phone.',
+              style: AppTheme.textBodySmall.copyWith(
+                color: AppColors.textOnPrimary,
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: HermesHaloStatusPill(),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              ref.watch(localHermesHaloProvider).isConnected
+                  ? 'Halo is connected. Hermes replies show on the round display.'
+                  : 'Tap Halo to scan and pair. Hold the Halo button to enter pairing mode.',
               style: AppTheme.textBodySmall.copyWith(
                 color: AppColors.textOnPrimary,
               ),

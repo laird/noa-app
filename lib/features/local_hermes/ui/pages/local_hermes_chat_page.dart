@@ -10,6 +10,8 @@ import 'package:noa/features/local_hermes/providers/hermes_chat_provider.dart';
 import 'package:noa/features/local_hermes/providers/local_hermes_providers.dart';
 import 'package:noa/features/local_hermes/ui/pages/local_hermes_settings_sheet.dart';
 import 'package:noa/features/local_hermes/widgets/hermes_connection_banner.dart';
+import 'package:noa/features/local_hermes/widgets/hermes_halo_page_controls.dart';
+import 'package:noa/features/local_hermes/widgets/hermes_halo_status_pill.dart';
 import 'package:noa/features/local_hermes/widgets/hermes_message_bubble.dart';
 import 'package:noa/features/local_hermes/widgets/hermes_thinking_indicator.dart';
 import 'package:noa/widgets/global/app_background.dart';
@@ -110,6 +112,7 @@ class _LocalHermesChatPageState extends ConsumerState<LocalHermesChatPage> {
                           ),
                         ),
                       ),
+                      const HermesHaloStatusPill(),
                       IconButton(
                         key: const Key('hermes_settings_button'),
                         tooltip: 'Local Hermes settings',
@@ -178,6 +181,7 @@ class _LocalHermesChatPageState extends ConsumerState<LocalHermesChatPage> {
                     ],
                   ),
                 ),
+                const HermesHaloPageControls(),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                   child: Row(

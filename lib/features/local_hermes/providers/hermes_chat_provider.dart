@@ -10,6 +10,7 @@ import 'package:noa/features/local_hermes/providers/local_hermes_providers.dart'
 import 'package:noa/features/local_hermes/services/hermes_a2ui_parser.dart';
 import 'package:noa/features/local_hermes/services/hermes_bridge_client.dart';
 import 'package:noa/features/local_hermes/services/hermes_history.dart';
+import 'package:noa/features/local_hermes/providers/local_hermes_halo_provider.dart';
 import 'package:noa/features/local_hermes/services/local_hermes_mode.dart';
 
 final _log = Logger('HermesChatNotifier');
@@ -97,6 +98,7 @@ class HermesChatNotifier extends Notifier<HermesChatState> {
       clearError: true,
     );
     _client.sendUserText(trimmed);
+    unawaited(ref.read(localHermesHaloProvider.notifier).showThinking());
   }
 
   Future<void> selectButton(HermesChatButton button) async {
@@ -237,5 +239,6 @@ class HermesChatNotifier extends Notifier<HermesChatState> {
       isThinking: false,
       clearError: true,
     );
+    unawaited(ref.read(localHermesHaloProvider.notifier).showReply(reply.text));
   }
 }
