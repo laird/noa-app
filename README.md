@@ -14,6 +14,8 @@ This is the source code of the Noa app, published so you can read it, learn from
 
 Step-by-step setup with your own app identity, Firebase, sign-in and server: [`docs/SETUP.md`](docs/SETUP.md).
 
+To talk to a local Hermes Agent on `nuc-1` over Tailscale, without Brilliant Labs login, JWT, or LiveKit, see [`LOCAL_HERMES.md`](LOCAL_HERMES.md).
+
 So the app does not run as-is from a fresh clone. Everything else (the Halo Bluetooth protocol, the voice pipeline, the map, mini-apps, billing, the UI) is here to read and reuse.
 
 ## How it works (short)

@@ -29,6 +29,9 @@ class RouteConstants {
 
   static const String chat = '/chat';
 
+  /// Direct chat with the local Hermes Agent (no Brilliant Labs login).
+  static const String localHermes = '/hermes';
+
   /// App Store paywall (iOS): Noa Plus / Noa Pro.
   static const String plans = '/plans';
 

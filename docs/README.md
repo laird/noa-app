@@ -18,6 +18,7 @@ Start with the area specs. Each one says what the area does, its main files, the
 | Push notifications, realtime socket, Live Activity, foreground service | [PUSH_REALTIME.md](PUSH_REALTIME.md) |
 | Build flavours (`dev`, `prod`) and store build checks | [FLAVOURS.md](FLAVOURS.md) |
 | Authentication (email OTP, Google, Apple, JWT) | [Auth.md](Auth.md) |
+| Local Hermes chat over Tailscale (no Brilliant Labs login) | [LOCAL_HERMES.md](../LOCAL_HERMES.md) |
 
 Build setup (fvm, Swift Package Manager, AGP 9, the TheStage SDK checkouts) is in the [README](../README.md). Changes per release are in the [CHANGELOG](../CHANGELOG.md).
 

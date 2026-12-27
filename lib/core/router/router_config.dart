@@ -14,6 +14,7 @@ import 'package:noa/features/cloud_ai_consent/providers/cloud_ai_consent_provide
 import 'package:noa/features/billing/ui/pages/noa_plans_page.dart';
 import 'package:noa/features/cloud_ai_consent/ui/pages/cloud_ai_consent_page.dart';
 import 'package:noa/features/home/ui/pages/splash_page.dart';
+import 'package:noa/features/local_hermes/ui/pages/local_hermes_chat_page.dart';
 import 'package:noa/features/login/login_page.dart';
 // Home is provided via SwipeTabsPage center
 import 'package:noa/features/navigation/ui/pages/swipe_tabs_page.dart';
@@ -82,6 +83,11 @@ class RouterConfig {
           // Cold-start Store deeplink arrives before services are ready.
           _stashStoreProgramId(ref, _storeProgramIdFromPath(currentPath));
           return RouteConstants.splash; // send back to splash until ready
+        }
+
+        // Local Hermes talks to the bridge on nuc-1; no Brilliant Labs login.
+        if (currentPath == RouteConstants.localHermes) {
+          return null;
         }
 
         // Ask / Make / Play welcome: once per install, before consent and
@@ -242,6 +248,11 @@ class RouterConfig {
           path: RouteConstants.login,
           name: 'login',
           builder: (context, state) => const LoginForm(),
+        ),
+        GoRoute(
+          path: RouteConstants.localHermes,
+          name: 'local_hermes',
+          builder: (context, state) => const LocalHermesChatPage(),
         ),
 
         // Onboarding route removed — onboarding is now modular on homepage
