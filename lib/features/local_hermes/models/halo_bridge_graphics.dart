@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:noa/features/local_hermes/models/halo_ambient_view.dart';
+import 'package:noa/features/local_hermes/models/halo_spatial.dart';
 
 class HaloHermesStatus {
   const HaloHermesStatus({this.state = 'idle', this.unread = 0});
@@ -32,6 +33,9 @@ class HaloImageMessage {
     this.caption,
     this.summary = const HaloSwarmSummary(),
     this.hermes = const HaloHermesStatus(),
+    this.slots = const [],
+    this.spatial = const HaloSpatial(),
+    this.hermesHud = false,
   });
 
   final HaloAmbientView view;
@@ -42,6 +46,9 @@ class HaloImageMessage {
   final String? caption;
   final HaloSwarmSummary summary;
   final HaloHermesStatus hermes;
+  final List<String> slots;
+  final HaloSpatial spatial;
+  final bool hermesHud;
 }
 
 class HaloViewMessage {
@@ -66,14 +73,17 @@ HaloImageMessage? parseHaloImageMessage(Object? raw) {
   if (map['@type'] != 'halo_image') {
     return null;
   }
-  final view = parseHaloAmbientView(map['view']);
+  final view = parseHaloAmbientView(map['view']) ?? HaloAmbientView.swarm;
   final data = map['data'];
-  if (view == null || data is! String || data.isEmpty) {
+  if (data is! String) {
     return null;
   }
+  final slots = readHaloSlots(map);
+  final spatial = parseHaloSpatial(map['spatial'], fallbackSlots: slots);
+  final hermesHud = spatial.hermesHud || data.isEmpty;
   try {
-    final bytes = base64Decode(data);
-    if (bytes.isEmpty) {
+    final bytes = data.isEmpty ? Uint8List(0) : base64Decode(data);
+    if (bytes.isEmpty && !hermesHud) {
       return null;
     }
     return HaloImageMessage(
@@ -85,6 +95,9 @@ HaloImageMessage? parseHaloImageMessage(Object? raw) {
       caption: map['caption'] as String?,
       summary: parseHaloSwarmSummary(map['summary']),
       hermes: parseHaloHermesStatus(map['hermes']),
+      slots: slots.isNotEmpty ? slots : spatial.slots,
+      spatial: spatial,
+      hermesHud: hermesHud,
     );
   } catch (_) {
     return null;

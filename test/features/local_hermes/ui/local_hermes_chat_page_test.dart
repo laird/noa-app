@@ -92,6 +92,7 @@ void main() {
 
     await tester.enterText(find.byKey(const Key('hermes_chat_input')), 'Hello');
     await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('hermes_send_button')));
     await tester.tap(find.byKey(const Key('hermes_send_button')));
     await tester.pump();
 

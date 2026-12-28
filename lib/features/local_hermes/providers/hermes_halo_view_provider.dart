@@ -2,9 +2,8 @@ import 'dart:async';
 
 import 'package:brilliant_msg/rx/click.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:noa/features/local_hermes/constants/local_hermes_constants.dart';
-import 'package:noa/features/local_hermes/models/halo_ambient_view.dart';
 import 'package:noa/features/local_hermes/models/halo_bridge_graphics.dart';
+import 'package:noa/features/local_hermes/models/halo_spatial.dart';
 import 'package:noa/features/local_hermes/models/hermes_halo_view_state.dart';
 import 'package:noa/features/local_hermes/providers/local_hermes_halo_provider.dart';
 import 'package:noa/features/local_hermes/providers/local_hermes_providers.dart';
@@ -16,130 +15,141 @@ final hermesHaloViewProvider =
     );
 
 class HermesHaloViewNotifier extends Notifier<HermesHaloViewState> {
-  Timer? _refreshTimer;
-
   @override
-  HermesHaloViewState build() {
-    ref.onDispose(() {
-      _refreshTimer?.cancel();
-    });
-    return const HermesHaloViewState();
-  }
+  HermesHaloViewState build() => const HermesHaloViewState();
 
   void onBridgeConnected() {
     ref.read(localHermesHaloProvider.notifier).clickHandler = handleHaloClick;
-    setView(HaloAmbientView.swarm);
+    state = const HermesHaloViewState();
+    _sendNav();
   }
 
   void handleHaloClick(ClickType type) {
-    final halo = ref.read(localHermesHaloProvider.notifier);
     final action = mapHaloButton(
       type: type,
-      view: state.view,
-      hasMoreTextPages: halo.hasMoreTextPages,
+      level: state.level,
+      slot: state.slot,
     );
     switch (action) {
-      case HaloButtonAction.nextTextPage:
-        unawaited(halo.nextPage());
-      case HaloButtonAction.cycleView:
-        cycleView();
-      case HaloButtonAction.toggleHermes:
-        toggleHermes();
-      case HaloButtonAction.refreshGraphic:
-        refreshGraphic();
+      case HaloButtonAction.moveRight:
+        moveRight();
+      case HaloButtonAction.lookUp:
+        lookUpLevel();
+      case HaloButtonAction.lookDown:
+        lookDownLevel();
+      case HaloButtonAction.togglePin:
+        togglePinned();
+      case HaloButtonAction.refresh:
+        _sendNav();
     }
   }
 
   void setForeground(bool foreground) {
     state = state.copyWith(foreground: foreground);
-    _syncRefreshTimer();
-    if (foreground && state.view.showsGraphic) {
-      refreshGraphic();
+    if (foreground) {
+      _sendNav();
     }
   }
 
-  void setView(HaloAmbientView view) {
-    state = state.copyWith(view: view);
-    final client = ref.read(hermesBridgeClientProvider);
-    if (client.isConnected) {
-      client.setHaloView(view.wireName);
-      if (view.showsGraphic) {
-        client.requestSwarmStatus(view.wireName);
-      }
-    }
-    _syncRefreshTimer();
-    unawaited(_syncHaloDisplay());
+  void lookUpLevel() {
+    _apply(lookUp(state.cursor));
   }
 
-  void cycleView() {
-    setView(state.view.next);
+  void lookDownLevel() {
+    _apply(lookDown(state.cursor));
   }
 
-  void toggleHermes() {
-    setView(
-      state.view == HaloAmbientView.hermes
-          ? HaloAmbientView.swarm
-          : HaloAmbientView.hermes,
-    );
+  void moveLeft() {
+    _moveHorizontal(right: false);
   }
 
-  void refreshGraphic() {
-    if (!state.view.showsGraphic) {
-      return;
-    }
-    final client = ref.read(hermesBridgeClientProvider);
-    if (client.isConnected) {
-      client.requestSwarmStatus(state.view.wireName);
-    }
+  void moveRight() {
+    _moveHorizontal(right: true);
+  }
+
+  void togglePinned() {
+    _apply(togglePin(state.cursor));
+  }
+
+  void jumpToHermesHud() {
+    _apply(cursorOnHermesHud(state.cursor));
   }
 
   void onHaloImage(HaloImageMessage message) {
+    final localSlotUnset = state.cursor.slotUnset;
+    final incomingLevel = message.spatial.level;
+    if (localSlotUnset && incomingLevel != 1 && state.level != incomingLevel) {
+      // Still adopt spatial so the first rendered frame wins.
+    }
+    final adopted = adoptSpatial(state.cursor, message.spatial);
+    final slots = message.slots.isNotEmpty ? message.slots : adopted.slots;
     state = state.copyWith(
+      cursor: adopted.copyWith(slots: slots),
       summary: message.summary,
       hermes: message.hermes,
-      pngBytes: message.view == state.view ? message.pngBytes : state.pngBytes,
-      caption: message.view == state.view ? message.caption : state.caption,
+      pngBytes: message.hermesHud ? null : message.pngBytes,
+      caption: message.caption,
+      breadcrumb: message.spatial.breadcrumb.isNotEmpty
+          ? message.spatial.breadcrumb
+          : (message.caption ?? state.breadcrumb),
+      hermesHud: message.hermesHud,
+      pages: message.spatial.pages ?? state.pages,
+      clearImage: message.hermesHud,
     );
-    if (message.view == state.view && state.view.showsGraphic) {
-      unawaited(
-        ref
-            .read(localHermesHaloProvider.notifier)
-            .showHaloImage(message.pngBytes),
-      );
+
+    final halo = ref.read(localHermesHaloProvider.notifier);
+    if (message.hermesHud) {
+      unawaited(halo.showHermesText());
+      return;
+    }
+    if (message.pngBytes.isNotEmpty) {
+      unawaited(halo.showHaloImage(message.pngBytes));
     }
   }
 
   void onHaloView(HaloViewMessage message) {
+    state = state.copyWith(summary: message.summary, hermes: message.hermes);
+  }
+
+  void onAgentInputResult({
+    required bool ok,
+    required String project,
+    required String role,
+    required String detail,
+  }) {
+    final prefix = ok ? 'Sent' : 'Failed';
     state = state.copyWith(
-      view: message.view,
-      summary: message.summary,
-      hermes: message.hermes,
+      agentStatus:
+          '$prefix $project / $role${detail.isEmpty ? '' : ': $detail'}',
     );
-    _syncRefreshTimer();
-    unawaited(_syncHaloDisplay());
   }
 
-  Future<void> _syncHaloDisplay() async {
-    final halo = ref.read(localHermesHaloProvider.notifier);
-    if (state.view.showsGraphic) {
-      final bytes = state.pngBytes;
-      if (bytes != null) {
-        await halo.showHaloImage(bytes);
-      }
+  void _moveHorizontal({required bool right}) {
+    if (state.cursor.isHermesHud) {
+      final halo = ref.read(localHermesHaloProvider.notifier);
+      unawaited(right ? halo.nextPage() : halo.previousPage());
       return;
     }
-    await halo.showHermesText();
+    _apply(moveHorizontal(state.cursor, right: right));
   }
 
-  void _syncRefreshTimer() {
-    _refreshTimer?.cancel();
-    _refreshTimer = null;
-    if (!state.foreground || !state.view.showsGraphic) {
+  void _apply(HaloNavCursor next) {
+    if (next.level == state.cursor.level &&
+        next.slot == state.cursor.slot &&
+        next.worker == state.cursor.worker &&
+        next.pinned == state.cursor.pinned &&
+        next.page == state.cursor.page) {
       return;
     }
-    _refreshTimer = Timer.periodic(
-      LocalHermesConstants.swarmRefreshInterval,
-      (_) => refreshGraphic(),
-    );
+    state = state.copyWith(cursor: next);
+    _sendNav();
+  }
+
+  void _sendNav() {
+    final client = ref.read(hermesBridgeClientProvider);
+    if (!client.isConnected) {
+      return;
+    }
+    client.sendHaloNav(haloNavPayload(state.cursor));
   }
 }

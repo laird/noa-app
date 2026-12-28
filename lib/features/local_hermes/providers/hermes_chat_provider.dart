@@ -10,7 +10,6 @@ import 'package:noa/features/local_hermes/providers/local_hermes_providers.dart'
 import 'package:noa/features/local_hermes/services/hermes_a2ui_parser.dart';
 import 'package:noa/features/local_hermes/services/hermes_bridge_client.dart';
 import 'package:noa/features/local_hermes/services/hermes_history.dart';
-import 'package:noa/features/local_hermes/models/halo_ambient_view.dart';
 import 'package:noa/features/local_hermes/models/halo_bridge_graphics.dart';
 import 'package:noa/features/local_hermes/providers/hermes_halo_view_provider.dart';
 import 'package:noa/features/local_hermes/providers/local_hermes_halo_provider.dart';
@@ -100,8 +99,20 @@ class HermesChatNotifier extends Notifier<HermesChatState> {
       isThinking: true,
       clearError: true,
     );
+    final view = ref.read(hermesHaloViewProvider);
+    if (view.isAgentChat) {
+      final sessions = view.cursor.sessions;
+      final role = sessions.isEmpty
+          ? (view.cursor.worker <= 0
+                ? 'manager'
+                : 'worker-${view.cursor.worker}')
+          : sessions[view.cursor.worker.clamp(0, sessions.length - 1)].role;
+      _client.sendAgentInput(project: view.slot!, role: role, text: trimmed);
+      state = state.copyWith(isThinking: false);
+      return;
+    }
     _client.sendUserText(trimmed);
-    ref.read(hermesHaloViewProvider.notifier).setView(HaloAmbientView.hermes);
+    ref.read(hermesHaloViewProvider.notifier).jumpToHermesHud();
     unawaited(ref.read(localHermesHaloProvider.notifier).showThinking());
   }
 
@@ -199,6 +210,17 @@ class HermesChatNotifier extends Notifier<HermesChatState> {
       }
       return;
     }
+    if (type == 'agent_input_result') {
+      ref
+          .read(hermesHaloViewProvider.notifier)
+          .onAgentInputResult(
+            ok: map['ok'] == true,
+            project: map['project'] as String? ?? '',
+            role: map['role'] as String? ?? '',
+            detail: map['detail'] as String? ?? '',
+          );
+      return;
+    }
     // A single A2UI object is unexpected but parseable.
     if (type == 'updateComponents' || type == 'createSurface') {
       _onReply([map]);
@@ -258,7 +280,7 @@ class HermesChatNotifier extends Notifier<HermesChatState> {
       isThinking: false,
       clearError: true,
     );
-    ref.read(hermesHaloViewProvider.notifier).setView(HaloAmbientView.hermes);
+    ref.read(hermesHaloViewProvider.notifier).jumpToHermesHud();
     unawaited(ref.read(localHermesHaloProvider.notifier).showReply(reply.text));
   }
 }

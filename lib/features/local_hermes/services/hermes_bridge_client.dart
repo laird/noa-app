@@ -111,6 +111,23 @@ class HermesBridgeClient {
     _send({'@type': 'swarm_status_request', 'view': view});
   }
 
+  void sendHaloNav(Map<String, Object?> payload) {
+    _send(payload);
+  }
+
+  void sendAgentInput({
+    required String project,
+    required String role,
+    required String text,
+  }) {
+    _send({
+      '@type': 'agent_input',
+      'project': project,
+      'role': role,
+      'text': text,
+    });
+  }
+
   Future<void> _open() async {
     if (!_wantConnected || _connecting) {
       return;

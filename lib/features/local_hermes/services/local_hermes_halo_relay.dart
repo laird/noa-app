@@ -15,6 +15,7 @@ import 'package:noa/core/utils/halo_battery_status_parser.dart';
 import 'package:noa/features/bluetooth/services/bluetooth_scanner.dart';
 import 'package:noa/features/local_hermes/models/local_hermes_halo_state.dart';
 import 'package:noa/features/local_hermes/services/hermes_halo_display.dart';
+import 'package:noa/features/local_hermes/services/hermes_media_strip.dart';
 import 'package:noa/controllers/display/display_image_pipeline.dart';
 import 'package:noa/controllers/display/display_layout_delays.dart';
 import 'package:noa/features/local_hermes/services/halo_image_coalescer.dart';
@@ -173,7 +174,7 @@ class LocalHermesHaloRelay {
     if (!_state.isConnected) {
       return;
     }
-    final pages = await HermesHaloDisplay.paginate(text);
+    final pages = await HermesHaloDisplay.paginate(stripHermesMediaLines(text));
     _emit(_state.copyWith(pages: pages, pageIndex: 0));
     await _showCurrentPage();
   }

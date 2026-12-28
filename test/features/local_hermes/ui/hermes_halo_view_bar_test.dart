@@ -4,8 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:noa/features/local_hermes/models/halo_ambient_view.dart';
-import 'package:noa/features/local_hermes/models/halo_bridge_graphics.dart';
+import 'package:noa/features/local_hermes/models/halo_spatial.dart';
 import 'package:noa/features/local_hermes/models/hermes_halo_view_state.dart';
 import 'package:noa/features/local_hermes/providers/hermes_halo_view_provider.dart';
 import 'package:noa/features/local_hermes/widgets/hermes_halo_view_bar.dart';
@@ -14,20 +13,20 @@ class _FakeViewNotifier extends HermesHaloViewNotifier {
   _FakeViewNotifier(this._initial);
 
   final HermesHaloViewState _initial;
-  HaloAmbientView? lastSet;
+  int lookUps = 0;
+  int lookDowns = 0;
 
   @override
   HermesHaloViewState build() => _initial;
 
   @override
-  void setView(HaloAmbientView view) {
-    lastSet = view;
-    state = state.copyWith(view: view);
+  void lookUpLevel() {
+    lookUps++;
   }
 
   @override
-  void cycleView() {
-    setView(state.view.next);
+  void lookDownLevel() {
+    lookDowns++;
   }
 }
 
@@ -35,15 +34,14 @@ void main() {
   const png =
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
-  testWidgets('view pills show badges and preview cycles views', (
+  testWidgets('spatial preview, D-pad, pin, and breadcrumb are shown', (
     tester,
   ) async {
     final notifier = _FakeViewNotifier(
       HermesHaloViewState(
-        view: HaloAmbientView.swarm,
+        cursor: const HaloNavCursor(level: 1, slot: 'agents', pinned: true),
         pngBytes: Uint8List.fromList(base64Decode(png)),
-        summary: const HaloSwarmSummary(attention: 2, decisions: 1),
-        hermes: const HaloHermesStatus(unread: 4),
+        breadcrumb: 'agents',
       ),
     );
 
@@ -54,13 +52,17 @@ void main() {
       ),
     );
 
-    expect(find.byKey(const Key('hermes_view_swarm')), findsOneWidget);
-    expect(find.text('3'), findsOneWidget);
-    expect(find.text('4'), findsOneWidget);
-    expect(find.byKey(const Key('hermes_view_refresh')), findsOneWidget);
+    expect(find.byKey(const Key('hermes_view_preview')), findsOneWidget);
+    expect(find.byKey(const Key('hermes_nav_up')), findsOneWidget);
+    expect(find.byKey(const Key('hermes_nav_pin')), findsOneWidget);
+    expect(find.text('agents  ·  pinned'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('hermes_nav_up')));
+    await tester.pump();
+    expect(notifier.lookUps, 1);
 
     await tester.tap(find.byKey(const Key('hermes_view_preview')));
-    await tester.pump();
-    expect(notifier.lastSet, HaloAmbientView.hermes);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(notifier.lookUps, 2);
   });
 }

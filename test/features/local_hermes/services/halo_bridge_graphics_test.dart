@@ -1,14 +1,13 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:noa/features/local_hermes/models/halo_ambient_view.dart';
 import 'package:noa/features/local_hermes/models/halo_bridge_graphics.dart';
 
 const _png =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
 void main() {
-  test('parses halo_image PNG, caption, summary, and hermes status', () {
+  test('parses spatial halo_image and prefers top-level slots', () {
     final image = parseHaloImageMessage({
       '@type': 'halo_image',
       'view': 'swarm',
@@ -16,48 +15,56 @@ void main() {
       'width': 256,
       'height': 256,
       'data': _png,
-      'caption': '2 need attention',
-      'summary': {
-        'attention': 2,
-        'decisions': 1,
-        'attention_detail': ['a'],
+      'caption': 'agents',
+      'slots': ['hermes', 'agents'],
+      'spatial': {
+        'level': 1,
+        'slot': 'agents',
+        'slots': ['ignored'],
+        'worker': 0,
+        'pinned': false,
+        'hermes_hud': false,
+        'breadcrumb': 'agents',
+        'sessions': [
+          {'role': 'manager', 'name': 'mgr'},
+        ],
       },
-      'hermes': {'state': 'unread', 'unread': 3},
+      'summary': {'attention': 2, 'decisions': 1},
+      'hermes': {'state': 'idle', 'unread': 0},
     });
     expect(image, isNotNull);
-    expect(image!.view, HaloAmbientView.swarm);
-    expect(image.pngBytes, base64Decode(_png));
-    expect(image.caption, '2 need attention');
-    expect(image.summary.attention, 2);
-    expect(image.summary.decisions, 1);
-    expect(image.hermes.unread, 3);
-    expect(image.hermes.state, 'unread');
+    expect(image!.pngBytes, base64Decode(_png));
+    expect(image.slots, ['hermes', 'agents']);
+    expect(image.spatial.slot, 'agents');
+    expect(image.spatial.sessions.single.role, 'manager');
   });
 
-  test('parses halo_view and rejects unknown views', () {
-    final view = parseHaloViewMessage({
-      '@type': 'halo_view',
-      'view': 'managers',
-      'reason': 'user',
-      'hermes': {'state': 'busy', 'unread': 0},
-      'summary': {'attention': 4, 'decisions': 0},
+  test('accepts empty data when spatial.hermes_hud is true', () {
+    final image = parseHaloImageMessage({
+      '@type': 'halo_image',
+      'view': 'hermes',
+      'data': '',
+      'spatial': {
+        'level': 2,
+        'slot': 'hermes',
+        'hermes_hud': true,
+        'breadcrumb': 'hermes',
+      },
     });
-    expect(view!.view, HaloAmbientView.managers);
-    expect(view.reason, 'user');
-    expect(view.summary.attention, 4);
-    expect(
-      parseHaloViewMessage({'@type': 'halo_view', 'view': 'other'}),
-      isNull,
-    );
-    expect(
-      parseHaloImageMessage({'@type': 'halo_image', 'view': 'swarm'}),
-      isNull,
-    );
+    expect(image, isNotNull);
+    expect(image!.hermesHud, isTrue);
+    expect(image.pngBytes, isEmpty);
   });
 
-  test('view cycle is swarm → hermes → managers → swarm', () {
-    expect(HaloAmbientView.swarm.next, HaloAmbientView.hermes);
-    expect(HaloAmbientView.hermes.next, HaloAmbientView.managers);
-    expect(HaloAmbientView.managers.next, HaloAmbientView.swarm);
+  test('reads slots from spatial when top-level slots are missing', () {
+    final image = parseHaloImageMessage({
+      '@type': 'halo_image',
+      'data': _png,
+      'spatial': {
+        'level': 1,
+        'slots': ['hermes', 'codespyglass'],
+      },
+    });
+    expect(image!.slots, ['hermes', 'codespyglass']);
   });
 }

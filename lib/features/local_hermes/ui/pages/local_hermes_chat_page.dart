@@ -78,6 +78,7 @@ class _LocalHermesChatPageState extends ConsumerState<LocalHermesChatPage>
   @override
   Widget build(BuildContext context) {
     final chat = ref.watch(hermesChatProvider);
+    final spatial = ref.watch(hermesHaloViewProvider);
     final standalone = ref.watch(localHermesStandaloneLaunchProvider);
     ref.listen(hermesChatProvider, (previous, next) {
       if (previous?.messages.length != next.messages.length ||
@@ -211,9 +212,9 @@ class _LocalHermesChatPageState extends ConsumerState<LocalHermesChatPage>
                             color: AppColors.textPrimaryLight,
                           ),
                           decoration: InputDecoration(
-                            hintText: chat.isThinking
+                            hintText: chat.isThinking && !spatial.isAgentChat
                                 ? 'Waiting for Hermes...'
-                                : 'Message Hermes',
+                                : spatial.inputHint,
                             filled: true,
                             fillColor: Colors.white,
                             border: OutlineInputBorder(

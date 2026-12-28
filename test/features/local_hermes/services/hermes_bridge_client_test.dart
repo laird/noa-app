@@ -170,7 +170,7 @@ void main() {
     });
   });
 
-  test('sends halo_view_set and swarm_status_request', () async {
+  test('sends halo_nav and agent_input', () async {
     final socket = FakeHermesSocket();
     final client = HermesBridgeClient(
       connector: (uri, {headers = const {}}) async => socket,
@@ -181,16 +181,26 @@ void main() {
       wsUrl: 'wss://nuc-1.tail04f2b7.ts.net/ws',
       token: 'test-token',
     );
-    client.setHaloView('swarm');
-    client.requestSwarmStatus('managers');
-    expect(jsonDecode(socket.sent[0]), {
-      '@type': 'halo_view_set',
-      'view': 'swarm',
+    client.sendHaloNav({
+      '@type': 'halo_nav',
       'subscribe': true,
+      'level': 1,
+      'worker': 0,
+      'pinned': false,
+    });
+    client.sendAgentInput(project: 'agents', role: 'manager', text: 'hello');
+    expect(jsonDecode(socket.sent[0]), {
+      '@type': 'halo_nav',
+      'subscribe': true,
+      'level': 1,
+      'worker': 0,
+      'pinned': false,
     });
     expect(jsonDecode(socket.sent[1]), {
-      '@type': 'swarm_status_request',
-      'view': 'managers',
+      '@type': 'agent_input',
+      'project': 'agents',
+      'role': 'manager',
+      'text': 'hello',
     });
   });
 

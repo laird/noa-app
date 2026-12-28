@@ -87,27 +87,31 @@ Local Hermes reuses Noa's Halo BLE stack (`brilliant_ble` / `brilliant_msg`, scr
 4. The pill shows **Searching**, **Connecting**, then **Connected** and battery percent when Halo reports it.
 5. Tap the pill again to disconnect.
 
-## Swarm / Hermes / Managers views
+## Spatial navigation
 
-On WebSocket connect the app sends `halo_view_set` with `view: swarm` and `subscribe: true`. The bridge then pushes `halo_image` PNGs (256×256) and `halo_view` updates.
+On WebSocket connect the app sends `halo_nav` at level 1 (`worker: 0`, `pinned: false`, slot omitted so the server picks the default) and subscribes to live `halo_image` frames.
 
-The chat shows **Swarm / Hermes / Managers** pills:
+| Level | What you see |
+| --- | --- |
+| 0 | Ambient: black screen and top attention arcs |
+| 1 | Left-to-right carousel of `hermes` and live swarms |
+| 2 | Hermes chat HUD, or that swarm's manager and workers |
+| 3 | Live agent terminal for the selected manager or worker |
 
-- Swarm badge: `summary.attention + summary.decisions`
-- Hermes badge: `hermes.unread`
-- Managers badge: `summary.attention`
+The circular preview shows the 256×256 PNG, or the Hermes text HUD when `spatial.hermes_hud` is true. Under it: Look Up (`▲`), Look Down (`▼`), Left, Right, Pin, and the breadcrumb.
 
-Tap the circular preview to cycle `swarm → hermes → managers`. **Refresh** asks for a new swarm or managers graphic. While the app is in the foreground and the view is Swarm or Managers, the phone also sends `swarm_status_request` about every 15 seconds.
+- Single tap on the preview drills deeper. Double tap goes back (blocked while pinned above level 0).
+- Swipe left/right to move the carousel or turn pages. Swipe up/down to look up or down.
 
-When Halo is connected, swarm and managers PNGs go to the glasses through the existing `TxSprite` / image-sprite pipeline. If a transfer is already running, newer frames replace the queued one so BLE does not back up. Switching to Hermes (or showing thinking / a reply) clears the image sprite first, then draws the circular text page.
+At level 3 on a swarm agent, the input says `Message <project> / <role>…` and sends `agent_input`. The `agent_input_result` status appears under the breadcrumb. Everywhere else the input says `Talk to Hermes…` and sends `user_text`, then jumps to the Hermes HUD.
+
+When Halo is connected, non-empty PNGs go to the glasses through the existing `TxSprite` pipeline. Hermes HUD frames clear the sprite first. `MEDIA:` lines are stripped from circular Hermes text (`[media]` if the message was only media).
 
 ### Temple button
 
-- **Single press:** on Hermes with more than one text page, advance the page; otherwise cycle Swarm → Hermes → Managers.
-- **Double press:** jump to Hermes, or back to Swarm if already on Hermes.
-- **Long press:** refresh the swarm or managers graphic.
-
-When a Hermes reply arrives and Halo is connected, the phone paginates the text with `CircularTextLayout` / `TxTextPage` so lines stay inside the round 256×256 glass, then sends each page through the existing Halo text HUD (`PlainTextView`, 182×120 body). Phone previous / next controls still work for text pages.
+- **Single press:** move right (carousel or page).
+- **Double press:** look up on L0–L2, or look down from L3 / Hermes.
+- **Long press:** toggle Pin, or refresh when already at L0.
 
 While Hermes is running tools, the glasses show `thinking...`.
 
