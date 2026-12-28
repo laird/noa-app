@@ -4,7 +4,11 @@ import 'package:noa/core/state/app_state_manager.dart';
 import 'package:noa/features/bluetooth/widgets/bluetooth_inline_panel.dart';
 import 'package:noa/core/theme/app_colors.dart';
 import 'package:noa/features/prefs/providers/pref_catalog_provider.dart';
+import 'package:go_router/go_router.dart';
+import 'package:noa/core/router/route_constants.dart';
+import 'package:noa/features/local_hermes/providers/local_hermes_providers.dart';
 import 'package:noa/features/profile/widgets/settings_about_section.dart';
+import 'package:noa/features/profile/widgets/settings_list_tile.dart';
 import 'package:noa/features/profile/widgets/settings_account_section.dart';
 import 'package:noa/features/profile/widgets/settings_app_version_badge.dart';
 import 'package:noa/features/profile/widgets/settings_audio_output_section.dart';
@@ -117,6 +121,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             const SettingsVoiceConversationSection(),
             const SettingsAccountSection(),
             const SettingsGameSection(),
+            SettingsListTile(
+              title: 'Local Hermes',
+              subtitle: 'Chat with Hermes on nuc-1 over Tailscale',
+              onTap: () => context.go(RouteConstants.localHermes),
+            ),
+            SettingsListTile(
+              title: 'Use Local Hermes on launch',
+              subtitle: 'Skip Brilliant Labs login next time the app opens',
+              onTap: () {
+                ref.read(localHermesEnabledProvider.notifier).setEnabled(true);
+              },
+            ),
             const SettingsAboutSection(),
             const SizedBox(height: 8),
             Semantics(

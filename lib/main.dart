@@ -16,6 +16,9 @@ import 'package:noa/features/avatar/services/wear_xp_scheduler.dart';
 import 'package:noa/features/avatar/services/xp_burst_background_relay.dart';
 import 'package:noa/core/api/interceptors/app_check_interceptor.dart';
 import 'package:noa/core/constants/noa_env_constants.dart';
+import 'package:noa/features/local_hermes/providers/local_hermes_providers.dart';
+import 'package:noa/features/local_hermes/services/local_hermes_mode.dart';
+import 'package:noa/features/local_hermes/ui/local_hermes_app.dart';
 import 'package:noa/core/providers/developer_mode_provider.dart';
 import 'package:noa/core/providers/router_provider.dart';
 import 'package:noa/core/storage/auth_session_store.dart';
@@ -96,11 +99,29 @@ void main() {
           24 * 1024 * 1024; // 24 MB decoded bitmap budget
       // ──────────────────────────────────────────────────────────────────────────
 
-      // Firebase + env in parallel — neither depends on the other.
-      await Future.wait<void>([
-        Firebase.initializeApp(),
-        NoaEnvConstants.load(),
-      ]);
+      // Env first: Local Hermes can launch without Firebase or Brilliant Labs.
+      await NoaEnvConstants.load();
+      unawaited(SecureTokenStorage.logUpgradeStatus());
+      await UserPrefs().init();
+
+      if (LocalHermesMode.isEnabledAtStartup()) {
+        globalContainer = ProviderContainer(
+          overrides: [
+            localHermesStandaloneLaunchProvider.overrideWithValue(true),
+          ],
+        );
+        globalContainer.read(appLogProvider);
+        Logger('Main').info('Starting in Local Hermes mode');
+        runApp(
+          UncontrolledProviderScope(
+            container: globalContainer,
+            child: const LocalHermesApp(),
+          ),
+        );
+        return;
+      }
+
+      await Firebase.initializeApp();
       // App Check: the API client awaits this before its first request.
       unawaited(AppCheckInterceptor.activate());
       FlutterError.onError = (details) {
@@ -144,11 +165,6 @@ void main() {
       globalContainer.read(appLogProvider);
       attachFcmForegroundMessageListener(globalContainer);
 
-      // Before the first secure storage read (the MMKV key in UserPrefs).
-      unawaited(SecureTokenStorage.logUpgradeStatus());
-
-      // Initialize UserPrefs (always needed for startup analysis)
-      await UserPrefs().init();
       // Credentials older builds left in unencrypted MMKV.
       await UserPrefs().deleteLegacyTokenCopies();
 
@@ -206,7 +222,7 @@ void main() {
       runApp(
         UncontrolledProviderScope(
           container: globalContainer,
-          child: const MainApp(),
+          child: const NoaRoot(),
         ),
       );
     },
@@ -257,6 +273,20 @@ Future<void> _initializeLocalNotifications() async {
       }
     },
   );
+}
+
+/// Chooses Local Hermes chat or the full Noa app.
+class NoaRoot extends ConsumerWidget {
+  const NoaRoot({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final localHermes = ref.watch(localHermesEnabledProvider);
+    if (localHermes) {
+      return const LocalHermesApp();
+    }
+    return const MainApp();
+  }
 }
 
 class MainApp extends ConsumerStatefulWidget {

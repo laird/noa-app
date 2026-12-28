@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:noa/core/api/auth_exceptions.dart';
+import 'package:noa/core/router/route_constants.dart';
 import 'package:noa/core/api/repositories/auth_repository.dart';
 import 'package:noa/core/state/app_state_manager.dart';
 import 'package:noa/features/login/providers/login_entry_mode_provider.dart';
@@ -254,6 +256,15 @@ class _LoginFormState extends ConsumerState<LoginForm>
                         FadeTransition(
                           opacity: _fadeAnimation,
                           child: _buildContent(),
+                        ),
+                        TextButton(
+                          key: const Key('login_local_hermes_button'),
+                          onPressed: () =>
+                              context.go(RouteConstants.localHermes),
+                          child: const Text(
+                            'Talk to local Hermes',
+                            style: TextStyle(color: AppColors.textOnPrimary),
+                          ),
                         ),
                         const Spacer(flex: 3),
                       ],

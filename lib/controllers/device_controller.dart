@@ -32,6 +32,7 @@ import 'package:noa/features/bluetooth/providers/bluetooth_status_provider.dart'
 import 'package:noa/features/bluetooth/utils/bluetooth_retry_helper.dart';
 import 'package:noa/features/chat/providers/chat_overlay_provider.dart';
 import 'package:noa/features/game/providers/encounter_controller.dart';
+import 'package:noa/features/local_hermes/providers/local_hermes_halo_provider.dart';
 import 'package:noa/features/notifications/services/local_notification_service.dart';
 import 'package:noa/features/profile/providers/halo_volume_provider.dart';
 import 'package:noa/features/programs/simple/simple_execution_state_provider.dart';

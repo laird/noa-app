@@ -384,4 +384,14 @@ abstract final class StorageKeys {
   /// Server this install last ran against (`NoaApiTarget.name`). A change
   /// (dev ↔ prod flavour on the same bundle ID) triggers a fresh start.
   static const apiEnvironment = 'api_environment_v1';
+
+  // ───────────────────────────────────────────────────────────────────────
+  // Local Hermes (direct bridge on nuc-1; no Brilliant Labs login)
+  // ───────────────────────────────────────────────────────────────────────
+
+  /// Saved Local Hermes WebSocket URL (public; token is in secure storage).
+  static const localHermesWsUrl = 'local_hermes_ws_url_v1';
+
+  /// User override for Local Hermes launch mode. Absent = dart-define / .env.
+  static const localHermesEnabled = 'local_hermes_enabled_v1';
 }
